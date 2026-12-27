@@ -1,0 +1,39 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Lora", Georgia, "Times New Roman", serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #F6F6F3;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #EFEFEB;
+  --color-line: #E3E3DE;
+  --color-ink: #181A1B;
+  --color-ink-muted: #5A6065;
+  --color-accent: #1F4D45;
+  --color-accent-hover: #173B35;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Smooth focus visibility without noisy browser defaults */
+@layer base {
+  :focus-visible {
+    outline: 2px solid #1F4D45;
+    outline-offset: 2px;
+  }
+  .dark :focus-visible {
+    outline-color: #6BB3A5;
+  }
+}

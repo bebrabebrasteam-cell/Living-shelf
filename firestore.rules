@@ -1,0 +1,289 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global hardened helpers
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOptionalUrl(url) {
+      return url is string && url.size() <= 1000 && (url == '' || url.matches('^https?://.+'));
+    }
+
+    function isValidOptionalId(id) {
+      return id is string && (id == '' || isValidId(id));
+    }
+
+    function isValidTags(tags) {
+      return tags is list
+        && tags.size() <= 8
+        && (tags.size() == 0 || (tags[0] is string && tags[0].size() >= 1 && tags[0].size() <= 40));
+    }
+
+    function isValidIngredients(items) {
+      return items is list
+        && items.size() <= 30
+        && (items.size() == 0 || (
+          items[0] is map
+          && items[0].keys().hasAll(['text', 'done'])
+          && items[0].keys().hasOnly(['text', 'done'])
+          && items[0].text is string
+          && items[0].text.size() >= 1
+          && items[0].text.size() <= 160
+          && items[0].done is bool
+        ));
+    }
+
+    // ---------------------------------------------------------
+    // Validation blueprints (called on both create and update)
+    // ---------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'email', 'theme', 'seededStarter', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'email', 'theme', 'seededStarter', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.theme in ['light', 'dark']
+        && data.seededStarter is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCollectionShelf(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'description', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'description', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.description is string && data.description.size() <= 240
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomCategory(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'icon', 'defaultUnit', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'icon', 'defaultUnit', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 40
+        && data.icon in ['bookmark', 'music', 'camera', 'map', 'briefcase', 'heart', 'compass', 'star', 'coffee', 'folder']
+        && data.defaultUnit is string && data.defaultUnit.size() <= 32
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFavoriteItem(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'category', 'status', 'priority', 'coverPreset',
+          'url', 'domain', 'collectionId', 'authorOrSource', 'checkpoint',
+          'progressCurrent', 'progressTotal', 'progressUnit', 'rating',
+          'note', 'takeaway', 'recipient', 'priceEstimate', 'occasion',
+          'cookTimeMinutes', 'tags', 'ingredients', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'category', 'status', 'priority', 'coverPreset',
+          'url', 'domain', 'collectionId', 'authorOrSource', 'checkpoint',
+          'progressCurrent', 'progressTotal', 'progressUnit', 'rating',
+          'note', 'takeaway', 'recipient', 'priceEstimate', 'occasion',
+          'cookTimeMinutes', 'tags', 'ingredients', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.category is string && isValidId(data.category)
+        && data.status in ['inbox', 'active', 'later', 'done']
+        && data.priority in ['low', 'normal', 'high']
+        && data.coverPreset in ['none', 'cinema', 'book', 'recipe', 'game', 'gift']
+        && isValidOptionalUrl(data.url)
+        && data.domain is string && data.domain.size() <= 120
+        && isValidOptionalId(data.collectionId)
+        && data.authorOrSource is string && data.authorOrSource.size() <= 160
+        && data.checkpoint is string && data.checkpoint.size() <= 160
+        && data.progressCurrent is number && data.progressCurrent >= 0 && data.progressCurrent <= 100000
+        && data.progressTotal is number && data.progressTotal >= 0 && data.progressTotal <= 100000
+        && data.progressUnit is string && data.progressUnit.size() <= 32
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.note is string && data.note.size() <= 4000
+        && data.takeaway is string && data.takeaway.size() <= 600
+        && data.recipient is string && data.recipient.size() <= 120
+        && data.priceEstimate is string && data.priceEstimate.size() <= 60
+        && data.occasion is string && data.occasion.size() <= 120
+        && data.cookTimeMinutes is number && data.cookTimeMinutes >= 0 && data.cookTimeMinutes <= 1440
+        && isValidTags(data.tags)
+        && isValidIngredients(data.ingredients)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function collectionExistsForOwner(userId, collectionId) {
+      return collectionId == ''
+        || exists(/databases/$(database)/documents/users/$(userId)/collections/$(collectionId));
+    }
+
+    function categoryExistsForOwner(userId, categoryKey) {
+      return categoryKey in ['article', 'film', 'book', 'game', 'recipe', 'gift']
+        || exists(/databases/$(database)/documents/users/$(userId)/categories/$(categoryKey));
+    }
+
+    // ---------------------------------------------------------
+    // Private user profile (PII isolation)
+    // ---------------------------------------------------------
+    match /users/{userId}/private/{docId} {
+      allow get: if isOwner(userId) && isValidId(userId) && docId == 'profile';
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && docId == 'profile'
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && docId == 'profile'
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['theme', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['seededStarter', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && docId == 'profile';
+    }
+
+    // ---------------------------------------------------------
+    // User-defined custom categories
+    // ---------------------------------------------------------
+    match /users/{userId}/categories/{categoryId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(categoryId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(categoryId)
+        && isValidCustomCategory(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(categoryId)
+        && isValidCustomCategory(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'icon', 'defaultUnit', 'updatedAt']);
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(categoryId);
+    }
+
+    // ---------------------------------------------------------
+    // Custom shelves / collections
+    // ---------------------------------------------------------
+    match /users/{userId}/collections/{collectionId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(collectionId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(collectionId)
+        && isValidCollectionShelf(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(collectionId)
+        && isValidCollectionShelf(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'updatedAt']);
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(collectionId);
+    }
+
+    // ---------------------------------------------------------
+    // Saved favorite items
+    // ---------------------------------------------------------
+    match /users/{userId}/items/{itemId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(itemId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(itemId)
+        && isValidFavoriteItem(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && collectionExistsForOwner(userId, incoming().collectionId)
+        && categoryExistsForOwner(userId, incoming().category);
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(itemId)
+        && isValidFavoriteItem(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update status or priority
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'priority', 'updatedAt'])
+          // Action: Update progress checkpoint
+          || incoming().diff(existing()).affectedKeys().hasOnly(['checkpoint', 'progressCurrent', 'progressTotal', 'progressUnit', 'status', 'updatedAt'])
+          // Action: Toggle recipe checklist
+          || incoming().diff(existing()).affectedKeys().hasOnly(['ingredients', 'updatedAt'])
+          // Action: Update rating or takeaway
+          || incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'takeaway', 'status', 'updatedAt'])
+          // Action: Edit full item metadata (also handles detaching collectionId -> '' or resetting deleted custom category -> 'article')
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'status', 'priority', 'coverPreset',
+              'url', 'domain', 'collectionId', 'authorOrSource', 'checkpoint',
+              'progressCurrent', 'progressTotal', 'progressUnit', 'rating',
+              'note', 'takeaway', 'recipient', 'priceEstimate', 'occasion',
+              'cookTimeMinutes', 'tags', 'ingredients', 'updatedAt'
+            ])
+            && collectionExistsForOwner(userId, incoming().collectionId)
+            && categoryExistsForOwner(userId, incoming().category)
+          )
+        );
+
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(itemId);
+    }
+  }
+}

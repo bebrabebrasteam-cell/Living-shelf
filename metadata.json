@@ -1,0 +1,6 @@
+{
+  "name": "Живое избранное",
+  "description": "Спокойная личная библиотека для сохранённых статей, фильмов, книг, игр, рецептов и идей подарков с отслеживанием прогресса, поиском и полками.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

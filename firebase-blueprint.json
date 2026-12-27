@@ -1,0 +1,298 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile metadata stored separately for PII isolation.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "User display name from Google account."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "User email address (private)."
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"],
+          "description": "Preferred UI color theme."
+        },
+        "seededStarter": {
+          "type": "boolean",
+          "description": "Whether starter example items were explicitly added."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["ownerId", "displayName", "email", "theme", "seededStarter", "createdAt", "updatedAt"]
+    },
+    "CollectionShelf": {
+      "title": "CollectionShelf",
+      "description": "Custom thematic shelf/folder created by the user to organize saved items.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Short shelf title."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Optional brief description of the shelf."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["ownerId", "name", "description", "createdAt", "updatedAt"]
+    },
+    "CustomCategory": {
+      "title": "CustomCategory",
+      "description": "User-defined category for organizing saved favorites.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Short custom category name."
+        },
+        "icon": {
+          "type": "string",
+          "enum": ["bookmark", "music", "camera", "map", "briefcase", "heart", "compass", "star", "coffee", "folder"],
+          "description": "Icon identifier chosen by the user."
+        },
+        "defaultUnit": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Default progress unit for items in this category."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["ownerId", "name", "icon", "defaultUnit", "createdAt", "updatedAt"]
+    },
+    "FavoriteItem": {
+      "title": "FavoriteItem",
+      "description": "A saved article, film/series, book, game, recipe, gift idea, or custom category item with progress tracking and notes.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Title of the saved item."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Built-in category key or user-defined custom category ID."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["inbox", "active", "later", "done"],
+          "description": "Lifecycle status."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["low", "normal", "high"],
+          "description": "Personal priority."
+        },
+        "coverPreset": {
+          "type": "string",
+          "enum": ["none", "cinema", "book", "recipe", "game", "gift"],
+          "description": "Curated local cover artwork preset."
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional http(s) URL or empty string."
+        },
+        "domain": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Extracted hostname for quick display."
+        },
+        "collectionId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional custom shelf ID or empty string."
+        },
+        "authorOrSource": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Author, director, studio, or publication source."
+        },
+        "checkpoint": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Where the user paused (e.g., chapter, episode, timestamp)."
+        },
+        "progressCurrent": {
+          "type": "number",
+          "description": "Current numeric progress (0..100000)."
+        },
+        "progressTotal": {
+          "type": "number",
+          "description": "Total target progress units (0..100000)."
+        },
+        "progressUnit": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Display unit such as стр., серия, ч., мин."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Optional rating from 0 (unrated) to 5."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Free-form note, excerpt, or recipe steps."
+        },
+        "takeaway": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Short summary or reason why it was saved or liked."
+        },
+        "recipient": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Recipient name for gift ideas."
+        },
+        "priceEstimate": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Estimated budget for gift ideas."
+        },
+        "occasion": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Occasion or date for gift ideas."
+        },
+        "cookTimeMinutes": {
+          "type": "number",
+          "description": "Preparation time in minutes for recipes (0..1440)."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 8 short lowercase tags."
+        },
+        "ingredients": {
+          "type": "array",
+          "description": "Up to 30 recipe checklist entries ({ text, done })."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last modification."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "category",
+        "status",
+        "priority",
+        "coverPreset",
+        "url",
+        "domain",
+        "collectionId",
+        "authorOrSource",
+        "checkpoint",
+        "progressCurrent",
+        "progressTotal",
+        "progressUnit",
+        "rating",
+        "note",
+        "takeaway",
+        "recipient",
+        "priceEstimate",
+        "occasion",
+        "cookTimeMinutes",
+        "tags",
+        "ingredients",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private profile document (docId: profile) isolating user PII strictly to its owner."
+    },
+    "/users/{userId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/CustomCategory" },
+      "description": "Custom categories created by userId."
+    },
+    "/users/{userId}/collections/{collectionId}": {
+      "schema": { "$ref": "#/entities/CollectionShelf" },
+      "description": "Custom thematic shelves belonging strictly to userId."
+    },
+    "/users/{userId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/FavoriteItem" },
+      "description": "Saved favorites, progress checkpoints, recipe checklists, and gift ideas belonging strictly to userId."
+    }
+  }
+}
