@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.living_shelf.twa",
+      "sha256_cert_fingerprints": [
+        "B5:FA:67:E1:5D:69:5B:95:57:89:83:42:DD:87:9E:56:21:25:93:21:2E:81:A1:E4:E0:3B:34:4B:37:8C:11:A8"
+      ]
+    }
+  }
+]
